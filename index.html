@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Texas Mart — Premium Fitness Supplements</title>
+  <meta name="description"
+    content="Texas Mart offers premium, science-backed fitness supplements including protein, creatine, pre-workout, vitamins, mass gainers, and recovery products." />
+  <meta name="keywords"
+    content="fitness supplements, protein, creatine, pre-workout, vitamins, mass gainer, recovery, Texas Mart" />
+  <meta property="og:title" content="Texas Mart — Premium Fitness Supplements" />
+  <meta property="og:description" content="Science-backed supplements for every fitness goal." />
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💪</text></svg>" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+
+<body>
+
+  <!-- ======= NAVBAR ======= -->
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="navbar-logo">
+      <a href="#" class="logo-text" onclick="showPanel('home'); return false;">Texas Mart</a>
+    </div>
+
+    <div class="navbar-search" role="search">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input id="search-input" type="search" placeholder="Search supplements…" autocomplete="off"
+        aria-label="Search products" />
+    </div>
+
+    <div class="navbar-actions">
+      <button class="nav-btn" id="nav-home-btn" onclick="showPanel('home')" aria-label="Home">
+        <span>🏠</span><span>Home</span>
+      </button>
+      <button class="nav-btn" id="nav-shop-btn" onclick="showPanel('shop')" aria-label="Shop">
+        <span>🏪</span><span>Shop</span>
+      </button>
+      <button class="nav-btn" id="nav-dashboard-btn" onclick="requireAuth(showPanel.bind(null,'dashboard'))"
+        aria-label="Dashboard" style="display:none;">
+        <span>📊</span><span>Dashboard</span>
+      </button>
+      <button class="nav-btn" id="nav-admin-btn" onclick="showPanel('admin')" aria-label="Admin" style="display:none;">
+        <span>⚙️</span><span>Admin</span>
+      </button>
+      <button class="cart-btn" id="cart-btn" onclick="toggleCart()" aria-label="Open cart">
+        🛒
+        <span class="cart-count" id="cart-count" aria-live="polite">0</span>
+      </button>
+      <button class="profile-btn" id="profile-btn" onclick="handleProfileClick()" aria-label="Account"
+        title="Account">?</button>
+    </div>
+  </nav>
+
+  <!-- ======= TOAST CONTAINER ======= -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ======= CART OVERLAY + DRAWER ======= -->
+  <div class="cart-overlay" id="cart-overlay" onclick="closeCart()"></div>
+  <aside class="cart-drawer" id="cart-drawer" role="complementary" aria-label="Shopping cart">
+    <div class="cart-header">
+      <h2 class="cart-title" id="cart-drawer-title">🛒 Your Cart</h2>
+      <button class="cart-close-btn" onclick="closeCart()" aria-label="Close cart">✕</button>
+    </div>
+    
+    <!-- Step 1: Cart Items Section -->
+    <div class="cart-items" id="cart-items-list">
+      <div class="cart-empty" id="cart-empty-state">
+        <span class="empty-icon">🛒</span>
+        <p>Your cart is empty</p>
+        <p style="font-size:13px;margin-top:4px;">Add some supplements to get started!</p>
+      </div>
+    </div>
+
+    <!-- Step 2: Shipping Form Section (hidden by default) -->
+    <div id="cart-checkout-form-section" style="display: none; flex: 1; overflow-y: auto; padding: 20px 24px; flex-direction: column; gap: 16px;">
+      <h3 style="font-family:'Outfit',sans-serif; font-size:16px; font-weight:700; color:var(--text-primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 8px;">📦 Shipping Information</h3>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="checkout-phone" style="font-size:12px; margin-bottom:6px;">Phone Number *</label>
+        <input class="form-input" id="checkout-phone" type="tel" required placeholder="+1 (555) 000-0000" style="padding: 10px 14px; font-size:13px; background: var(--bg-card);" />
+      </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="checkout-address" style="font-size:12px; margin-bottom:6px;">Shipping Address *</label>
+        <textarea class="form-input" id="checkout-address" rows="3" required placeholder="Street address, City, State, ZIP" style="padding: 10px 14px; font-size:13px; resize: none; font-family: inherit; line-height: 1.4; background: var(--bg-card);"></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label" for="referral-code-input" style="font-size:12px; margin-bottom:6px;">Referral Code (optional)</label>
+        <input class="form-input" type="text" id="referral-code-input" placeholder="Enter friend's code…" maxlength="20" style="padding: 10px 14px; font-size:13px; background: var(--bg-card);" />
+      </div>
+    </div>
+
+    <!-- Cart Footer -->
+    <div class="cart-footer" id="cart-footer" style="display:none;">
+      <div class="cart-subtotal" style="margin-bottom: 8px;">
+        <span>Subtotal</span>
+        <span id="cart-subtotal-amount">$0.00</span>
+      </div>
+      <div class="cart-total" style="margin-bottom: 16px;">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total-amount" id="cart-total-amount">$0.00</span>
+      </div>
+      
+      <!-- Step 1 Action Button -->
+      <div id="cart-step1-actions">
+        <button class="checkout-btn" onclick="goToCartCheckoutStep()">
+          Proceed to Checkout ➡️
+        </button>
+      </div>
+
+      <!-- Step 2 Action Buttons -->
+      <div id="cart-step2-actions" style="display: none; flex-direction: column; gap: 12px;">
+        <button class="checkout-btn" id="checkout-btn" onclick="handleCheckout()">
+          Place Order 🚀
+        </button>
+        <button class="nav-btn" onclick="goToCartItemsStep()" style="width: 100%; justify-content: center; font-size: 13px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-full); cursor: pointer; color: var(--text-secondary); background: var(--bg-card);">
+          ⬅️ Back to Cart
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ======= AUTH MODAL ======= -->
+  <div class="modal-overlay" id="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="auth-modal-title">Welcome Back</h2>
+        <button class="modal-close" onclick="closeAuthModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" id="login-tab" role="tab" aria-selected="true"
+            onclick="switchAuthTab('login')">Log In</button>
+          <button class="auth-tab" id="register-tab" role="tab" aria-selected="false"
+            onclick="switchAuthTab('register')">Create Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLogin(event)" autocomplete="on">
+          <div class="form-group">
+            <label class="form-label" for="login-email">Email</label>
+            <input class="form-input" id="login-email" type="email" placeholder="you@example.com" required
+              autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <input class="form-input" id="login-password" type="password" placeholder="••••••••" required
+              autocomplete="current-password" />
+          </div>
+          <p class="form-error" id="login-error"></p>
+          <button class="form-btn" id="login-submit-btn" type="submit">Log In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" onsubmit="handleRegister(event)" autocomplete="on" style="display:none;">
+          <div class="form-group">
+            <label class="form-label" for="reg-name">Full Name</label>
+            <input class="form-input" id="reg-name" type="text" placeholder="John Doe" required autocomplete="name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email">Email</label>
+            <input class="form-input" id="reg-email" type="email" placeholder="you@example.com" required
+              autocomplete="email" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-phone">Phone (optional)</label>
+            <input class="form-input" id="reg-phone" type="tel" placeholder="+1 (555) 000-0000" autocomplete="tel" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-password">Password</label>
+            <input class="form-input" id="reg-password" type="password" placeholder="Min. 6 characters" required
+              minlength="6" autocomplete="new-password" />
+          </div>
+          <p class="form-error" id="register-error"></p>
+          <button class="form-btn" id="register-submit-btn" type="submit">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= PRODUCT DETAIL MODAL ======= -->
+  <div class="modal-overlay" id="product-modal-overlay" role="dialog" aria-modal="true"
+    aria-labelledby="product-modal-name">
+    <div class="modal product-modal" id="product-modal">
+      <div style="position:relative;">
+        <img id="product-modal-image" src="" alt="" class="product-modal-image" />
+        <div class="product-modal-close-wrap">
+          <button class="product-modal-header-close" onclick="closeProductModal()" aria-label="Close product">✕</button>
+        </div>
+      </div>
+      <div class="product-modal-body">
+        <p class="product-modal-category" id="product-modal-category"></p>
+        <h2 class="product-modal-name" id="product-modal-name"></h2>
+        <p class="product-modal-price" id="product-modal-price"></p>
+        <p class="product-modal-desc" id="product-modal-desc"></p>
+
+        <div class="benefits-list" id="product-modal-benefits"></div>
+
+        <div class="tabs-container">
+          <div class="tabs-nav" role="tablist">
+            <button class="tab-nav-btn active" role="tab" aria-selected="true"
+              onclick="switchProductTab('nutrition', this)">Nutrition Facts</button>
+            <button class="tab-nav-btn" role="tab" aria-selected="false"
+              onclick="switchProductTab('usage', this)">Usage</button>
+          </div>
+          <div class="tab-panel active" id="tab-nutrition">
+            <p class="nutrition-serving" id="nutrition-serving"></p>
+            <table class="nutrition-table" id="nutrition-table">
+              <thead>
+                <tr>
+                  <th>Nutrient</th>
+                  <th>Amount</th>
+                  <th>% DV</th>
+                </tr>
+              </thead>
+              <tbody id="nutrition-tbody"></tbody>
+            </table>
+          </div>
+          <div class="tab-panel" id="tab-usage">
+            <div id="usage-timings"></div>
+            <div class="usage-directions" id="usage-directions"></div>
+          </div>
+        </div>
+
+        <button class="modal-add-btn" id="modal-add-btn" onclick="addCurrentProductToCart()">
+          🛒 Add to Cart
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= ADD/EDIT PRODUCT MODAL (Admin) ======= -->
+  <div class="modal-overlay" id="product-edit-modal-overlay" role="dialog" aria-modal="true"
+    aria-labelledby="product-edit-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="product-edit-modal-title">Add Product</h2>
+        <button class="modal-close" onclick="closeProductEditModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="product-edit-form" onsubmit="handleProductSave(event)">
+          <div class="form-group">
+            <label class="form-label" for="edit-name">Product Name *</label>
+            <input class="form-input" id="edit-name" type="text" required placeholder="e.g. Whey Protein Gold" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-category">Category *</label>
+            <select class="form-input sort-select" id="edit-category" required style="width:100%;">
+              <option value="">Select category…</option>
+              <option value="protein">Protein</option>
+              <option value="pre-workout">Pre-Workout</option>
+              <option value="vitamins">Vitamins</option>
+              <option value="creatine">Creatine</option>
+              <option value="weight-gainers">Weight Gainers</option>
+              <option value="recovery">Recovery</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-price">Price (USD) *</label>
+            <input class="form-input" id="edit-price" type="number" step="0.01" min="0" required placeholder="49.99" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-stock">Stock *</label>
+            <input class="form-input" id="edit-stock" type="number" min="0" required placeholder="50" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-image-url">Image URL</label>
+            <input class="form-input" id="edit-image-url" type="url" placeholder="https://…" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edit-description">Description</label>
+            <textarea class="form-input" id="edit-description" rows="3" placeholder="Product description…"
+              style="resize:vertical;"></textarea>
+          </div>
+          <p class="form-error" id="product-edit-error"></p>
+          <input type="hidden" id="edit-product-id" />
+          <button class="form-btn" id="product-save-btn" type="submit">Save Product</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= APP CONTAINER ======= -->
+  <div class="app-container">
+
+    <!-- ===== HOME PANEL ===== -->
+    <div class="panel active" id="panel-home">
+
+      <!-- Hero -->
+      <section class="hero-section" aria-labelledby="hero-title">
+        <div class="hero-badge" aria-label="Premium grade supplements">⚡ Premium Grade Supplements</div>
+        <h1 class="hero-title" id="hero-title">
+          Fuel Your<br /><span>Performance</span>
+        </h1>
+        <p class="hero-subtitle">
+          Science-backed supplements for every fitness goal — from strength and endurance to recovery and health.
+        </p>
+        <a href="#" class="hero-cta" onclick="showPanel('shop'); return false;">
+          Shop Now
+        </a>
+      </section>
+
+      <!-- Stats -->
+      <div class="stats-row" role="list" aria-label="Store statistics">
+        <div class="stat-item" role="listitem">
+          <div class="stat-value">10K+</div>
+          <div class="stat-label">Happy Athletes</div>
+        </div>
+        <div class="stat-item" role="listitem">
+          <div class="stat-value">50+</div>
+          <div class="stat-label">Premium Products</div>
+        </div>
+        <div class="stat-item" role="listitem">
+          <div class="stat-value">6</div>
+          <div class="stat-label">Categories</div>
+        </div>
+        <div class="stat-item" role="listitem">
+          <div class="stat-value">4.9★</div>
+          <div class="stat-label">Avg Rating</div>
+        </div>
+      </div>
+
+      <!-- Featured Products -->
+      <section class="featured-section" aria-labelledby="featured-title" style="padding: 60px 24px 40px;">
+        <div class="section-header"
+          style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px;">
+          <h2 class="section-title" id="featured-title">Featured <span>Supplements</span></h2>
+          <a href="#" onclick="showPanel('shop'); return false;" class="section-link"
+            style="color:var(--accent-primary); font-size:13px; font-weight:600; display: flex; align-items: center; gap: 4px;">
+            View All Products <span style="font-size: 14px;"></span>
+          </a>
+        </div>
+        <div class="products-grid" id="featured-products-grid" role="list" aria-label="Featured Products">
+          <!-- Skeleton loading -->
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== PRODUCT DETAIL PANEL ===== -->
+    <div class="panel" id="panel-product-detail">
+      <div style="padding: 20px 0;">
+        <a href="#" onclick="showPanel('shop'); return false;" class="nav-btn"
+          style="display:inline-flex; align-items:center; gap:8px; margin-bottom:24px; border:1px solid var(--border); padding: 8px 16px; border-radius: var(--radius-full); width:fit-content; color:var(--text-secondary);">
+          ⬅️ Back to Shop
+        </a>
+      </div>
+      <div class="product-detail-layout"
+        style="display:grid; grid-template-columns:1fr 1fr; gap:40px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-xl); overflow:hidden; padding:32px; position:relative; backdrop-filter:blur(20px);">
+        <div>
+          <img id="detail-page-image" src="" alt=""
+            style="width:100%; height:450px; object-fit:cover; border-radius:var(--radius-lg); border:1px solid var(--border);" />
+        </div>
+        <div style="display:flex; flex-direction:column; justify-content:center;">
+          <p id="detail-page-category"
+            style="font-size:12px; color:var(--accent-primary); font-weight:600; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px;">
+          </p>
+          <h1 id="detail-page-name"
+            style="font-family:'Outfit',sans-serif; font-size:36px; font-weight:800; margin-bottom:12px; color:var(--text-primary); line-height:1.2;">
+          </h1>
+          <p id="detail-page-price"
+            style="font-family:'Outfit',sans-serif; font-size:32px; font-weight:800; color:var(--accent-primary); margin-bottom:20px;">
+          </p>
+          <p id="detail-page-desc"
+            style="font-size:15px; color:var(--text-secondary); line-height:1.7; margin-bottom:24px;"></p>
+
+          <div id="detail-page-benefits" class="benefits-list" style="margin-bottom:24px;"></div>
+
+          <div class="tabs-container" style="margin-bottom:24px;">
+            <div class="tabs-nav" role="tablist">
+              <button class="tab-nav-btn active" role="tab" aria-selected="true"
+                onclick="switchDetailPageTab('nutrition', this)">Nutrition Facts</button>
+              <button class="tab-nav-btn" role="tab" aria-selected="false"
+                onclick="switchDetailPageTab('usage', this)">Usage</button>
+            </div>
+            <div class="tab-panel active" id="detail-tab-nutrition">
+              <p class="nutrition-serving" id="detail-nutrition-serving"
+                style="font-size:12px; color:var(--text-muted); margin-bottom:12px;"></p>
+              <table class="nutrition-table" id="detail-nutrition-table">
+                <thead>
+                  <tr>
+                    <th>Nutrient</th>
+                    <th>Amount</th>
+                    <th>% DV</th>
+                  </tr>
+                </thead>
+                <tbody id="detail-nutrition-tbody"></tbody>
+              </table>
+            </div>
+            <div class="tab-panel" id="detail-tab-usage">
+              <div id="detail-usage-timings" style="margin-bottom: 12px;"></div>
+              <div class="usage-directions" id="detail-usage-directions"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+            <button id="detail-page-add-btn" class="modal-add-btn" style="flex:1; min-width:180px;"
+              onclick="addDetailPageProductToCart()">
+              🛒 Add to Cart
+            </button>
+            <button id="detail-page-share-btn" class="nav-btn"
+              style="padding:15px 24px; font-size:15px; font-weight:600; border:1px solid var(--border); border-radius:var(--radius-full); display:flex; align-items:center; justify-content:center; gap:8px; background:var(--bg-secondary); color:var(--text-primary); transition:var(--transition);"
+              onmouseover="this.style.borderColor='var(--accent-primary)';this.style.color='var(--accent-primary)';"
+              onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-primary)';"
+              onclick="shareProductLink()">
+              📋 Copy Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SHOP PANEL ===== -->
+    <div class="panel" id="panel-shop">
+
+      <!-- Categories -->
+      <section class="categories-section" aria-labelledby="categories-title">
+        <div class="section-header">
+          <h2 class="section-title" id="categories-title">Shop by <span>Category</span></h2>
+        </div>
+        <div class="categories-grid" id="categories-grid" role="list" aria-label="Product categories">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Products -->
+      <section class="products-section" id="products-section" aria-labelledby="products-title">
+        <div class="section-header">
+          <h2 class="section-title" id="products-title">Our <span>Products</span></h2>
+        </div>
+        <div class="products-controls">
+          <p class="results-count" id="results-count"><strong>Loading…</strong></p>
+          <select class="sort-select" id="sort-select" onchange="applySort()" aria-label="Sort products">
+            <option value="default">Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="name-asc">Name: A–Z</option>
+            <option value="stock-desc">Most In Stock</option>
+          </select>
+        </div>
+        <div class="products-grid" id="products-grid" role="list" aria-label="Products">
+          <!-- Skeleton loading -->
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line wide"></div>
+              <div class="skeleton-line medium"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== CUSTOMER DASHBOARD PANEL ===== -->
+    <div class="panel" id="panel-dashboard">
+      <div class="dashboard-header">
+        <h1 class="dashboard-greeting">Hello, <span id="dashboard-name">Athlete</span> 👋</h1>
+        <p class="dashboard-subtitle">Here's your performance summary</p>
+      </div>
+
+      <!-- Date Filter Controls -->
+      <div class="date-filter-row" style="display: flex; gap: 16px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; background: var(--bg-card); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius-md);">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="filter-preset-btn active" id="cust-preset-all" onclick="setCustPreset('all')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">All Time</button>
+          <button class="filter-preset-btn" id="cust-preset-today" onclick="setCustPreset('today')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Today</button>
+          <button class="filter-preset-btn" id="cust-preset-7d" onclick="setCustPreset('7d')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Last 7 Days</button>
+          <button class="filter-preset-btn" id="cust-preset-30d" onclick="setCustPreset('30d')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Last 30 Days</button>
+          <button class="filter-preset-btn" id="cust-preset-custom" onclick="setCustPreset('custom')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Custom Range</button>
+        </div>
+
+        <div id="cust-custom-dates-wrap" style="display: none; gap: 16px; align-items: center; flex-wrap: wrap;">
+          <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+            <label class="form-label" for="cust-start-date" style="margin-bottom: 0; white-space: nowrap; font-size: 13px;">📅 Start Date:</label>
+            <input class="form-input" id="cust-start-date" type="date" style="padding: 8px 12px; font-size: 13px; background: var(--bg-secondary); border-color: var(--border);" onchange="filterCustByDate()" />
+          </div>
+          <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+            <label class="form-label" for="cust-end-date" style="margin-bottom: 0; white-space: nowrap; font-size: 13px;">📅 End Date:</label>
+            <input class="form-input" id="cust-end-date" type="date" style="padding: 8px 12px; font-size: 13px; background: var(--bg-secondary); border-color: var(--border);" onchange="filterCustByDate()" />
+          </div>
+          <button class="nav-btn" onclick="resetCustDateFilter()" style="padding: 8px 16px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); cursor: pointer; color: var(--text-secondary); border-radius: var(--radius-full); transition: var(--transition);">
+            Clear Filter
+          </button>
+        </div>
+      </div>
+
+      <div class="dashboard-grid" id="customer-stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-value" id="cust-total-orders">—</div>
+          <div class="stat-card-label">Total Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">💰</div>
+          <div class="stat-card-value" id="cust-total-spent">—</div>
+          <div class="stat-card-label">Total Spent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">⏳</div>
+          <div class="stat-card-value" id="cust-pending-orders">—</div>
+          <div class="stat-card-label">Pending</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">✅</div>
+          <div class="stat-card-value" id="cust-completed-orders">—</div>
+          <div class="stat-card-label">Completed</div>
+        </div>
+      </div>
+
+      <!-- Referral Card -->
+      <div class="referral-card">
+        <div class="referral-card-info">
+          <h3 class="referral-card-title">🎁 Your Referral Code</h3>
+          <p class="referral-card-subtitle">Share with friends. They save — you earn.</p>
+        </div>
+        <div class="referral-code-display">
+          <span class="referral-code-text" id="my-referral-code">——</span>
+          <button class="copy-btn" id="copy-referral-btn" onclick="copyReferralCode()">Copy</button>
+        </div>
+      </div>
+
+      <!-- Orders Table -->
+      <h2 class="orders-section-title">Order History</h2>
+      <div class="orders-table-wrap">
+        <table aria-label="Order history">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Phone</th>
+            </tr>
+          </thead>
+          <tbody id="customer-orders-tbody">
+            <tr>
+              <td colspan="5" style="text-align:center;color:var(--text-muted);padding:40px;">Loading orders…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE PANEL ===== -->
+    <div class="panel" id="panel-profile">
+      <div class="dashboard-header" style="margin-bottom: 32px;">
+        <h1 class="dashboard-greeting">👤 My Account</h1>
+        <p class="dashboard-subtitle">Manage your profile details and view order history</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; margin-bottom: 40px;">
+        <!-- Profile Form -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 32px; backdrop-filter: blur(20px);">
+          <h3 style="font-family:'Outfit',sans-serif; font-size:18px; font-weight:700; margin-bottom: 20px; color:var(--text-primary); display: flex; align-items: center; gap: 8px;">
+            📝 Profile Details
+          </h3>
+          <form id="profile-details-form" onsubmit="saveUserProfile(event)">
+            <div class="form-group">
+              <label class="form-label" for="profile-email">Email Address</label>
+              <input class="form-input" id="profile-email" type="email" disabled style="opacity: 0.6; cursor: not-allowed;" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-name">Full Name</label>
+              <input class="form-input" id="profile-name" type="text" required placeholder="John Doe" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-phone">Phone Number</label>
+              <input class="form-input" id="profile-phone" type="tel" placeholder="+1 (555) 000-0000" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-address">Shipping Address</label>
+              <textarea class="form-input" id="profile-address" rows="3" placeholder="Street address, City, State, ZIP" style="resize: none; font-family: inherit; line-height: 1.4;"></textarea>
+            </div>
+            
+            <button class="form-btn" type="submit" id="profile-save-btn" style="margin-top: 12px;">
+              Save Changes
+            </button>
+          </form>
+          
+          <div style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 20px; display: flex; flex-direction: column; gap: 12px;">
+            <div>
+              <label class="form-label" style="margin-bottom: 4px;">🎁 Your Referral Code</label>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <span id="profile-referral-code" style="font-family: monospace; font-size: 16px; font-weight: 700; color: var(--accent-cyan); background: var(--bg-secondary); padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); flex: 1;">——</span>
+                <button class="nav-btn" onclick="copyReferralCodeFromProfile()" id="profile-copy-ref-btn" style="padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--bg-card);">
+                  Copy
+                </button>
+              </div>
+            </div>
+            <button onclick="handleSignOutClick()" class="nav-btn" style="width: 100%; justify-content: center; margin-top: 12px; padding: 12px; font-weight: 600; color: hsl(0, 70%, 60%); border: 1px solid hsla(0, 70%, 60%, 0.3); background: hsla(0, 70%, 60%, 0.05); border-radius: var(--radius-full);">
+              Sign Out
+            </button>
+          </div>
+        </div>
+
+        <!-- Purchase History -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <h3 style="font-family:'Outfit',sans-serif; font-size: 18px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+            🛍️ Purchase History
+          </h3>
+          <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 24px; flex: 1; backdrop-filter: blur(20px);">
+            <div id="profile-orders-list" style="display: flex; flex-direction: column; gap: 16px;">
+              <!-- Loaded by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ADMIN PANEL ===== -->
+    <div class="panel" id="panel-admin">
+      <div class="dashboard-header">
+        <h1 class="dashboard-greeting">Admin <span>Panel</span> ⚙️</h1>
+        <p class="dashboard-subtitle">Manage your store, products, and orders</p>
+      </div>
+
+      <!-- Date Filter Controls -->
+      <div class="date-filter-row" style="display: flex; gap: 16px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; background: var(--bg-card); border: 1px solid var(--border); padding: 16px; border-radius: var(--radius-md);">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="filter-preset-btn active" id="admin-preset-all" onclick="setAdminPreset('all')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">All Time</button>
+          <button class="filter-preset-btn" id="admin-preset-today" onclick="setAdminPreset('today')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Today</button>
+          <button class="filter-preset-btn" id="admin-preset-7d" onclick="setAdminPreset('7d')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Last 7 Days</button>
+          <button class="filter-preset-btn" id="admin-preset-30d" onclick="setAdminPreset('30d')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Last 30 Days</button>
+          <button class="filter-preset-btn" id="admin-preset-custom" onclick="setAdminPreset('custom')" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-secondary); border-radius: var(--radius-full); cursor: pointer; transition: var(--transition);">Custom Range</button>
+        </div>
+
+        <div id="admin-custom-dates-wrap" style="display: none; gap: 16px; align-items: center; flex-wrap: wrap;">
+          <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+            <label class="form-label" for="admin-start-date" style="margin-bottom: 0; white-space: nowrap; font-size: 13px;">📅 Start Date:</label>
+            <input class="form-input" id="admin-start-date" type="date" style="padding: 8px 12px; font-size: 13px; background: var(--bg-secondary); border-color: var(--border);" onchange="filterAdminByDate()" />
+          </div>
+          <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+            <label class="form-label" for="admin-end-date" style="margin-bottom: 0; white-space: nowrap; font-size: 13px;">📅 End Date:</label>
+            <input class="form-input" id="admin-end-date" type="date" style="padding: 8px 12px; font-size: 13px; background: var(--bg-secondary); border-color: var(--border);" onchange="filterAdminByDate()" />
+          </div>
+          <button class="nav-btn" onclick="resetAdminDateFilter()" style="padding: 8px 16px; font-size: 13px; border: 1px solid var(--border); background: var(--bg-card); cursor: pointer; color: var(--text-secondary); border-radius: var(--radius-full); transition: var(--transition);">
+            Clear Filter
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Stats -->
+      <div class="dashboard-grid" id="admin-stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon">💵</div>
+          <div class="stat-card-value" id="admin-revenue">—</div>
+          <div class="stat-card-label">Total Revenue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">📦</div>
+          <div class="stat-card-value" id="admin-orders">—</div>
+          <div class="stat-card-label">Total Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">👥</div>
+          <div class="stat-card-value" id="admin-customers">—</div>
+          <div class="stat-card-label">Customers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon">🏷️</div>
+          <div class="stat-card-value" id="admin-products-count">—</div>
+          <div class="stat-card-label">Products</div>
+        </div>
+      </div>
+
+      <!-- Products Management -->
+      <div class="admin-controls">
+        <h2 class="orders-section-title" style="margin-bottom:0;">Product Catalog</h2>
+        <button class="add-product-btn" onclick="openProductEditModal(null)" id="add-product-btn">
+          ＋ Add Product
+        </button>
+      </div>
+      <div class="orders-table-wrap" style="margin-bottom:32px;">
+        <table aria-label="Product management">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-products-tbody">
+            <tr>
+              <td colspan="5" style="text-align:center;color:var(--text-muted);padding:40px;">Loading products…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Orders Management -->
+      <h2 class="orders-section-title">All Orders</h2>
+      <div class="orders-table-wrap">
+        <table aria-label="All orders management">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Shipping Address</th>
+              <th>Amount</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="admin-orders-tbody">
+            <tr>
+              <td colspan="7" style="text-align:center;color:var(--text-muted);padding:40px;">Loading orders…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== ADMIN ORDER DETAIL PANEL ===== -->
+    <div class="panel" id="panel-admin-order-detail">
+      <div style="padding: 20px 0;">
+        <a href="#" onclick="showPanel('admin'); return false;" class="nav-btn" style="display:inline-flex; align-items:center; gap:8px; margin-bottom:24px; border:1px solid var(--border); padding: 8px 16px; border-radius: var(--radius-full); width:fit-content; color:var(--text-secondary);">
+          ⬅️ Back to Admin
+        </a>
+      </div>
+      <div class="order-detail-layout" style="background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-xl); padding:32px; backdrop-filter:blur(20px); margin-bottom: 40px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:20px; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h1 style="font-family:'Outfit',sans-serif; font-size:28px; font-weight:800; color:var(--text-primary);">📦 Order Details</h1>
+            <p id="admin-order-id-display" style="font-size:14px; color:var(--text-muted); margin-top:4px; font-family: monospace;"></p>
+          </div>
+          <div>
+            <select id="admin-order-status-select" class="status-select" style="font-size:14px; padding:8px 16px;" onchange="updateDetailOrderStatus(this.value)">
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:32px; margin-bottom:32px;">
+          <!-- Customer Info -->
+          <div>
+            <h3 style="font-family:'Outfit',sans-serif; font-size:18px; font-weight:700; margin-bottom:16px; color:var(--text-primary);">👤 Customer Information</h3>
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--text-secondary);">
+              <div><strong style="color:var(--text-primary);">Name:</strong> <span id="admin-order-cust-name">—</span></div>
+              <div><strong style="color:var(--text-primary);">Phone:</strong> <span id="admin-order-cust-phone">—</span></div>
+              <div><strong style="color:var(--text-primary);">Shipping Address:</strong> <span id="admin-order-cust-address">—</span></div>
+            </div>
+          </div>
+          <!-- Order Info -->
+          <div>
+            <h3 style="font-family:'Outfit',sans-serif; font-size:18px; font-weight:700; margin-bottom:16px; color:var(--text-primary);">ℹ️ Order Info</h3>
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--text-secondary);">
+              <div><strong style="color:var(--text-primary);">Order Date:</strong> <span id="admin-order-date">—</span></div>
+              <div><strong style="color:var(--text-primary);">Referral Code:</strong> <span id="admin-order-referral">—</span></div>
+              <div><strong style="color:var(--text-primary);">Total Amount:</strong> <span id="admin-order-total" style="font-weight:700; color:var(--accent-primary);">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Order Items -->
+        <h3 style="font-family:'Outfit',sans-serif; font-size:18px; font-weight:700; margin-bottom:16px; color:var(--text-primary);">🛒 Order Items</h3>
+        <div class="orders-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="admin-order-items-tbody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.app-container -->
+
+  <!-- Footer -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-logo"><a href="#" onclick="showPanel('home');return false;">Texas Mart</a></div>
+    <p class="footer-tagline">Premium supplements for real athletes.</p>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="#" onclick="showPanel('home');return false;">Home</a>
+      <a href="#" onclick="showPanel('shop');return false;">Shop</a>
+      <a href="#" onclick="requireAuth(showPanel.bind(null,'dashboard'));return false;">Dashboard</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Contact</a>
+    </nav>
+    <p class="footer-copy">© 2026 Texas Mart. All rights reserved.</p>
+  </footer>
+
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
